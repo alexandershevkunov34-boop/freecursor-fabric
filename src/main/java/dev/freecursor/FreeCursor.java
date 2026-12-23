@@ -4,7 +4,10 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.entity.projectile.ProjectileUtil;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Arm;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -27,7 +30,11 @@ public final class FreeCursor {
     /** Сглаженное положение для руки: -1..1, вверх = плюс. */
     public static float handX, handY;
 
+    /** 0 — стрельба от бедра, 1 — прицеливание (плавный переход). */
+    private static float adsBlend;
+
     private static Matrix4f inverseView;
+    private static Vec3d aimDir;
     private static long lastFrame = System.nanoTime();
 
     private static boolean middleWasDown;
@@ -48,6 +55,59 @@ public final class FreeCursor {
     public static boolean middleDown() {
         long window = MinecraftClient.getInstance().getWindow().getHandle();
         return GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
+    }
+
+    public static boolean buttonDown(int button) {
+        long window = MinecraftClient.getInstance().getWindow().getHandle();
+        return GLFW.glfwGetMouseButton(window, button) == GLFW.GLFW_PRESS;
+    }
+
+    /** Нажат спуск: сообщаем серверу направление ещё до выстрела. */
+    public static void onTrigger() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.currentScreen != null || !active() || !isGun(mc.player.getMainHandStack())) return;
+        sendAim();
+    }
+
+    /** Оружие Point Blank (включая наборы контента). Проверка по имени класса: мод не обязателен. */
+    public static boolean isGun(ItemStack stack) {
+        for (Class<?> c = stack.getItem().getClass(); c != null; c = c.getSuperclass()) {
+            if (c.getName().equals("com.vicmatskiv.pointblank.item.GunItem")) return true;
+        }
+        return false;
+    }
+
+    public static boolean holdingGun() {
+        return active() && isGun(MinecraftClient.getInstance().player.getMainHandStack());
+    }
+
+    /** Направление взгляда для кода оружия, или null, если подмена не нужна. */
+    public static Vec3d gunLook(Entity entity) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (entity != mc.player || aimDir == null || mc.player.isFallFlying() || !holdingGun()) return null;
+        return aimDir;
+    }
+
+    /**
+     * Наводит оружие на курсор, меняя проекцию слоя рук. Поза, которую Point Blank
+     * выставляет при прицеливании, этому не мешает: поворачивается вся картинка оружия.
+     */
+    public static Matrix4f aimGun(Matrix4f projection) {
+        if (!holdingGun()) return projection;
+        float yaw = (float) Math.atan(handX / projection.m00());
+        float pitch = (float) Math.atan(handY / projection.m11() * Math.cos(yaw));
+        float hip = 1 - adsBlend;
+        // от бедра вращаем вокруг плеча, в прицеле — вокруг глаза, чтобы мушка легла на курсор
+        float side = MinecraftClient.getInstance().player.getMainArm() == Arm.RIGHT ? 1 : -1;
+        float px = side * 0.5f * hip, py = -0.5f * hip;
+        float factor = MathHelper.lerp(adsBlend, Config.GUN_AIM, 1f);
+        return new Matrix4f(projection)
+                .translate(handX * Config.HAND_SHIFT_X * hip,
+                        (handY * Config.HAND_SHIFT_Y + Config.GUN_RAISE) * hip, 0)
+                .translate(px, py, 0)
+                .rotateY(-yaw * factor)
+                .rotateX(pitch * factor)
+                .translate(-px, -py, 0);
     }
 
     public static void center() {
@@ -80,6 +140,9 @@ public final class FreeCursor {
         float k = (float) (1 - Math.exp(-Config.HAND_SMOOTH * dt));
         handX = MathHelper.lerp(k, handX, on ? (float) (x * 2 - 1) : 0);
         handY = MathHelper.lerp(k, handY, on ? (float) (1 - y * 2) : 0);
+
+        boolean ads = on && mc.currentScreen == null && buttonDown(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        adsBlend = MathHelper.lerp(k, adsBlend, ads ? 1f : 0f);
 
         if (!on || mc.currentScreen != null || !mc.isWindowFocused()) {
             middleWasDown = false;
@@ -126,6 +189,8 @@ public final class FreeCursor {
         Vector3f far = inverseView.transformProject(new Vector3f(ndcX, ndcY, 1));
         Vec3d dir = new Vec3d(far.x - near.x, far.y - near.y, far.z - near.z).normalize();
 
+        aimDir = dir;
+
         double blockRange = player.getBlockInteractionRange();
         double entityRange = player.getEntityInteractionRange();
         double range = Math.max(blockRange, entityRange);
@@ -162,12 +227,22 @@ public final class FreeCursor {
         if (aimDepth++ > 0) return;
         savedYaw = p.getYaw();
         savedPitch = p.getPitch();
-        if (!active() || mc.crosshairTarget == null) return;
-        Vec3d d = mc.crosshairTarget.getPos().subtract(p.getEyePos());
+        if (!active() || aimDir == null) return;
+        Vec3d d = aimDir;
         float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
         float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
         p.setYaw(savedYaw + MathHelper.wrapDegrees(yaw - savedYaw));
         p.setPitch(pitch);
+    }
+
+    /** Сообщить серверу поворот прямо перед выстрелом или броском. */
+    public static void sendAim() {
+        ClientPlayerEntity p = MinecraftClient.getInstance().player;
+        if (p == null || !active()) return;
+        beginAim();
+        p.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(
+                p.getYaw(), p.getPitch(), p.isOnGround()));
+        endAim();
     }
 
     public static void endAim() {

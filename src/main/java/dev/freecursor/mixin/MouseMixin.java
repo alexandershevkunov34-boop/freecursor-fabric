@@ -5,7 +5,9 @@ import net.minecraft.client.Mouse;
 import net.minecraft.client.network.ClientPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Mouse.class)
 public class MouseMixin {
@@ -20,5 +22,10 @@ public class MouseMixin {
         } else {
             FreeCursor.moveCursor(dx, dy);
         }
+    }
+
+    @Inject(method = "onMouseButton", at = @At("HEAD"))
+    private void freecursor$trigger(long window, int button, int action, int mods, CallbackInfo ci) {
+        if (button == 0 && action == 1) FreeCursor.onTrigger();
     }
 }

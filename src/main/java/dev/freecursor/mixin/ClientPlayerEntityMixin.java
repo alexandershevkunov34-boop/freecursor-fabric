@@ -16,7 +16,7 @@ public class ClientPlayerEntityMixin {
     @Inject(method = "sendMovementPackets", at = @At("HEAD"))
     private void freecursor$before(CallbackInfo ci) {
         ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
-        freecursor$aiming = self.isUsingItem() && FreeCursor.active();
+        freecursor$aiming = FreeCursor.active() && (self.isUsingItem() || FreeCursor.holdingGun());
         if (freecursor$aiming) FreeCursor.beginAim();
     }
 

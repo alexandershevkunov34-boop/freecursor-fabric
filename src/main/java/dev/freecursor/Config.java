@@ -11,5 +11,8 @@ public final class Config {
     public static final float HAND_SHIFT_Y = 0.12f;    // смещение руки по вертикали
     public static final float HAND_SMOOTH = 14f;       // больше = рука быстрее догоняет курсор
 
+    public static final float GUN_RAISE = 0.15f;      // насколько поднять оружие Point Blank к взгляду
+    public static final float GUN_AIM = 1.0f;         // доворот оружия за курсором
+
     private Config() {}
 }
