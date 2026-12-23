@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "freecursor",
+  "version": "1.0.0",
+  "name": "Free Cursor",
+  "description": "Свободный курсор от первого лица",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.freecursor.FreeCursorClient"] },
+  "mixins": ["freecursor.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
