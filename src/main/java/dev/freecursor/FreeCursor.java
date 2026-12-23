@@ -6,6 +6,7 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.entity.projectile.ProjectileUtil;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.hit.BlockHitResult;
@@ -34,7 +35,7 @@ public final class FreeCursor {
     private static float adsBlend;
 
     private static Matrix4f inverseView;
-    private static Vec3d aimDir;
+    private static volatile Vec3d aimDir; // читается и потоком сервера
     private static long lastFrame = System.nanoTime();
 
     private static boolean middleWasDown;
@@ -84,7 +85,13 @@ public final class FreeCursor {
     /** Направление взгляда для кода оружия, или null, если подмена не нужна. */
     public static Vec3d gunLook(Entity entity) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (entity != mc.player || aimDir == null || mc.player.isFallFlying() || !holdingGun()) return null;
+        ClientPlayerEntity p = mc.player;
+        if (p == null || aimDir == null) return null;
+        // В одиночной игре Point Blank считает попадания на встроенном сервере,
+        // поэтому подменяем взгляд и у серверной копии нашего игрока.
+        boolean self = entity == p
+                || entity instanceof ServerPlayerEntity && entity.getUuid().equals(p.getUuid());
+        if (!self || p.isFallFlying() || !holdingGun()) return null;
         return aimDir;
     }
 

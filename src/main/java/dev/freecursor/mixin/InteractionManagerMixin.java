@@ -1,5 +1,7 @@
 package dev.freecursor.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.freecursor.FreeCursor;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.entity.player.PlayerEntity;
@@ -9,19 +11,18 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ClientPlayerInteractionManager.class)
 public class InteractionManagerMixin {
-    @Inject(method = "interactItem", at = @At("HEAD"))
-    private void freecursor$aim(PlayerEntity player, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
+    @WrapMethod(method = "interactItem")
+    private ActionResult freecursor$aim(PlayerEntity player, Hand hand, Operation<ActionResult> original) {
         FreeCursor.sendAim();
         FreeCursor.beginAim();
-    }
-
-    @Inject(method = "interactItem", at = @At("RETURN"))
-    private void freecursor$restore(PlayerEntity player, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
-        FreeCursor.endAim();
+        try {
+            return original.call(player, hand);
+        } finally {
+            FreeCursor.endAim();
+        }
     }
 
     // отпускание тетивы лука или трезубца
