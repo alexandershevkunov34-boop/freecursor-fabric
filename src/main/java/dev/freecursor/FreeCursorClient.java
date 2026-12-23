@@ -10,10 +10,29 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public class FreeCursorClient implements ClientModInitializer {
+    private static final String[] RETICLE = {
+            "......###......",
+            ".......#.......",
+            ".......#.......",
+            "...............",
+            "...............",
+            "...............",
+            "#.............#",
+            "###....#....###",
+            "#.............#",
+            "...............",
+            "...............",
+            "...............",
+            ".......#.......",
+            ".......#.......",
+            "......###......",
+    };
+
     @Override
     public void onInitializeClient() {
         KeyBinding toggle = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -40,16 +59,30 @@ public class FreeCursorClient implements ClientModInitializer {
         int cx = (int) (FreeCursor.x * ctx.getScaledWindowWidth());
         int cy = (int) (FreeCursor.y * ctx.getScaledWindowHeight());
 
-        // чёрная обводка, затем белое перекрестие
-        ctx.fill(cx - 5, cy - 1, cx + 6, cy + 2, 0x90000000);
-        ctx.fill(cx - 1, cy - 5, cx + 2, cy + 6, 0x90000000);
-        ctx.fill(cx - 4, cy, cx + 5, cy + 1, 0xFFFFFFFF);
-        ctx.fill(cx, cy - 4, cx + 1, cy + 5, 0xFFFFFFFF);
+        // на живой цели прицел краснеет и сжимается
+        boolean onTarget = mc.targetedEntity instanceof LivingEntity;
+        int color = onTarget ? 0xFFFF3030 : 0xFFF0F0F0;
+        int left = cx - 7, top = cy - 7;
+        for (int pass = 0; pass < 2; pass++) {
+            for (int row = 0; row < RETICLE.length; row++) {
+                for (int col = 0; col < RETICLE[row].length(); col++) {
+                    if (RETICLE[row].charAt(col) != '#') continue;
+                    int px = left + col, py = top + row;
+                    if (onTarget) {
+                        px -= Integer.signum(px - cx);
+                        py -= Integer.signum(py - cy);
+                    }
+                    // сначала тень, как у текста в Майнкрафте, потом сам пиксель
+                    if (pass == 0) ctx.fill(px + 1, py + 1, px + 2, py + 2, 0xB0000000);
+                    else ctx.fill(px, py, px + 1, py + 1, color);
+                }
+            }
+        }
 
         float cooldown = mc.player.getAttackCooldownProgress(0);
         if (cooldown < 1) {
-            ctx.fill(cx - 8, cy + 8, cx + 8, cy + 10, 0x90000000);
-            ctx.fill(cx - 8, cy + 8, cx - 8 + (int) (16 * cooldown), cy + 10, 0xFFFFFFFF);
+            ctx.fill(cx - 8, cy + 11, cx + 8, cy + 13, 0x90000000);
+            ctx.fill(cx - 8, cy + 11, cx - 8 + (int) (16 * cooldown), cy + 13, 0xFFFFFFFF);
         }
     }
 }

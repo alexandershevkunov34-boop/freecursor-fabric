@@ -14,5 +14,8 @@ public final class Config {
     public static final float GUN_RAISE = 0.15f;      // насколько поднять оружие Point Blank к взгляду
     public static final float GUN_AIM = 1.0f;         // доворот оружия за курсором
 
+    public static final double RECOIL_GUN = 0.4;    // сила отдачи модели оружия (1.0 = как в Point Blank)
+    public static final double RECOIL_CAMERA = 0.5; // сила подброса камеры
+
     private Config() {}
 }

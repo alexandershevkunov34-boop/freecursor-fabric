@@ -7,6 +7,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.hit.BlockHitResult;
@@ -91,7 +92,7 @@ public final class FreeCursor {
         // поэтому подменяем взгляд и у серверной копии нашего игрока.
         boolean self = entity == p
                 || entity instanceof ServerPlayerEntity && entity.getUuid().equals(p.getUuid());
-        if (!self || p.isFallFlying() || !holdingGun()) return null;
+        if (!self || p.isFallFlying() || !(holdingGun() || holdingCrossbow())) return null;
         return aimDir;
     }
 
@@ -115,6 +116,13 @@ public final class FreeCursor {
                 .rotateY(-yaw * factor)
                 .rotateX(pitch * factor)
                 .translate(-px, -py, 0);
+    }
+
+    public static boolean holdingCrossbow() {
+        if (!active()) return false;
+        ClientPlayerEntity p = MinecraftClient.getInstance().player;
+        return p.getMainHandStack().getItem() instanceof CrossbowItem
+                || p.getOffHandStack().getItem() instanceof CrossbowItem;
     }
 
     public static void center() {
