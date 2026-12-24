@@ -2,5 +2,9 @@
   "key.freecursor.toggle": "Свободный курсор: вкл/выкл",
   "category.freecursor": "Свободный курсор",
   "freecursor.on": "Свободный курсор включён",
-  "freecursor.off": "Свободный курсор выключен"
+  "freecursor.off": "Свободный курсор выключен",
+  "freecursor.hint.1": "СКМ: блок курсора,",
+  "freecursor.hint.2": "быстрый поворот",
+  "freecursor.hint.3": "Курсор к краю —",
+  "freecursor.hint.4": "поворот туда"
 }

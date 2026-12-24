@@ -18,7 +18,7 @@ public class MouseMixin {
             player.changeLookDirection(dx, dy);
         } else if (FreeCursor.middleDown()) {
             FreeCursor.addMiddleTravel(dx, dy);
-            player.changeLookDirection(dx, dy);
+            FreeCursor.moveStick(dx, dy);
         } else {
             FreeCursor.moveCursor(dx, dy);
         }

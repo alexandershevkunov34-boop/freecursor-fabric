@@ -59,9 +59,15 @@ public class FreeCursorClient implements ClientModInitializer {
         int cx = (int) (FreeCursor.x * ctx.getScaledWindowWidth());
         int cy = (int) (FreeCursor.y * ctx.getScaledWindowHeight());
 
+        if (Config.SHOW_HINT) drawHint(ctx, mc);
+
+        float alpha = FreeCursor.cursorAlpha;
+        if (alpha < 0.04f) return;
+        int shadow = (int) (0xB0 * alpha) << 24;
+
         // на живой цели прицел краснеет и сжимается
         boolean onTarget = mc.targetedEntity instanceof LivingEntity;
-        int color = onTarget ? 0xFFFF3030 : 0xFFF0F0F0;
+        int color = (int) (255 * alpha) << 24 | (onTarget ? 0xFF3030 : 0xF0F0F0);
         int left = cx - 7, top = cy - 7;
         for (int pass = 0; pass < 2; pass++) {
             for (int row = 0; row < RETICLE.length; row++) {
@@ -73,7 +79,7 @@ public class FreeCursorClient implements ClientModInitializer {
                         py -= Integer.signum(py - cy);
                     }
                     // сначала тень, как у текста в Майнкрафте, потом сам пиксель
-                    if (pass == 0) ctx.fill(px + 1, py + 1, px + 2, py + 2, 0xB0000000);
+                    if (pass == 0) ctx.fill(px + 1, py + 1, px + 2, py + 2, shadow);
                     else ctx.fill(px, py, px + 1, py + 1, color);
                 }
             }
@@ -81,8 +87,44 @@ public class FreeCursorClient implements ClientModInitializer {
 
         float cooldown = mc.player.getAttackCooldownProgress(0);
         if (cooldown < 1) {
-            ctx.fill(cx - 8, cy + 11, cx + 8, cy + 13, 0x90000000);
-            ctx.fill(cx - 8, cy + 11, cx - 8 + (int) (16 * cooldown), cy + 13, 0xFFFFFFFF);
+            ctx.fill(cx - 8, cy + 11, cx + 8, cy + 13, shadow);
+            ctx.fill(cx - 8, cy + 11, cx - 8 + (int) (16 * cooldown), cy + 13, (int) (255 * alpha) << 24 | 0xFFFFFF);
         }
+    }
+
+    /** Полупрозрачная подсказка в правом нижнем углу. */
+    private static void drawHint(DrawContext ctx, MinecraftClient mc) {
+        Text[] lines = new Text[4];
+        int textWidth = 0;
+        for (int i = 0; i < lines.length; i++) {
+            lines[i] = Text.translatable("freecursor.hint." + (i + 1));
+            textWidth = Math.max(textWidth, mc.textRenderer.getWidth(lines[i]));
+        }
+        float scale = 0.75f;
+        int w = 34 + textWidth + 6, h = 54;
+
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(ctx.getScaledWindowWidth() - 4, ctx.getScaledWindowHeight() - 4, 0);
+        ctx.getMatrices().scale(scale, scale, 1);
+        ctx.getMatrices().translate(-w, -h, 0);
+        ctx.fill(0, 0, w, h, 0x70000000);
+
+        // значок мыши с подсвеченным колесиком
+        ctx.fill(11, 5, 23, 23, 0xA0FFFFFF);
+        ctx.fill(12, 6, 22, 22, 0xC0202020);
+        ctx.fill(17, 6, 18, 14, 0xA0FFFFFF);
+        ctx.fill(12, 13, 22, 14, 0xA0FFFFFF);
+        ctx.fill(16, 8, 19, 13, 0xFFFFD040);
+
+        // стрелки вокруг курсора: край экрана = направление поворота
+        ctx.drawCenteredTextWithShadow(mc.textRenderer, "▲", 17, 27, 0xFFFFFF);
+        ctx.drawCenteredTextWithShadow(mc.textRenderer, "◀ + ▶", 17, 35, 0xFFFFFF);
+        ctx.drawCenteredTextWithShadow(mc.textRenderer, "▼", 17, 43, 0xFFFFFF);
+
+        int[] rows = {5, 15, 31, 41};
+        for (int i = 0; i < lines.length; i++) {
+            ctx.drawTextWithShadow(mc.textRenderer, lines[i], 34, rows[i], i < 2 ? 0xFFE080 : 0xE0E0E0);
+        }
+        ctx.getMatrices().pop();
     }
 }

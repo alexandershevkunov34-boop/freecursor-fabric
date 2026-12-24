@@ -2,5 +2,9 @@
   "key.freecursor.toggle": "Toggle free cursor",
   "category.freecursor": "Free Cursor",
   "freecursor.on": "Free cursor enabled",
-  "freecursor.off": "Free cursor disabled"
+  "freecursor.off": "Free cursor disabled",
+  "freecursor.hint.1": "MMB: lock cursor,",
+  "freecursor.hint.2": "quick turn",
+  "freecursor.hint.3": "Cursor to an edge:",
+  "freecursor.hint.4": "turn that way"
 }

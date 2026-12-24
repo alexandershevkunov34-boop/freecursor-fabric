@@ -12,11 +12,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class ClientPlayerEntityMixin {
     @Unique private boolean freecursor$aiming;
 
-    // пока натягиваем лук/трезубец, сервер получает поворот в сторону курсора
+    // сервер и другие игроки видят поворот в сторону курсора
     @Inject(method = "sendMovementPackets", at = @At("HEAD"))
     private void freecursor$before(CallbackInfo ci) {
         ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
-        freecursor$aiming = FreeCursor.active() && (self.isUsingItem() || FreeCursor.holdingGun());
+        freecursor$aiming = FreeCursor.active() && !self.isFallFlying();
         if (freecursor$aiming) FreeCursor.beginAim();
     }
 
