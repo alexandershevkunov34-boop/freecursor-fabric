@@ -4,6 +4,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.mob.Monster;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -37,6 +38,10 @@ public final class FreeCursor {
 
     /** Прозрачность курсора: 1 — виден, 0 — скрыт (прицеливание из оружия). */
     public static float cursorAlpha = 1;
+
+    /** Плавные переходы точки: колесико (0..1) и наведение на врага (0..1). */
+    public static float middleBlend, enemyBlend;
+    private static boolean onEnemy;
 
     /** Виртуальный стик (-1..1) и текущая скорость камеры в градусах в секунду. */
     private static double stickX, stickY, turnVelX, turnVelY;
@@ -169,6 +174,10 @@ public final class FreeCursor {
         float fade = (float) (1 - Math.exp(-Config.CURSOR_FADE * dt));
         cursorAlpha = MathHelper.lerp(fade, cursorAlpha, ads && holdingGun() ? 0f : 1f);
 
+        boolean dim = on && mc.currentScreen == null && middleDown();
+        middleBlend = MathHelper.lerp(fade, middleBlend, dim ? 1f : 0f);
+        enemyBlend = MathHelper.lerp(fade, enemyBlend, on && onEnemy ? 1f : 0f);
+
         if (!on || mc.currentScreen != null || !mc.isWindowFocused()) {
             middleWasDown = false;
             stickX = stickY = turnVelX = turnVelY = 0;
@@ -244,6 +253,7 @@ public final class FreeCursor {
 
         if (!mc.options.getPerspective().isFirstPerson()) dir = fromEyes(camera, dir, tickDelta);
         aimDir = dir;
+        onEnemy = seesEnemy(dir, tickDelta);
 
         double blockRange = player.getBlockInteractionRange();
         double entityRange = player.getEntityInteractionRange();
@@ -272,6 +282,20 @@ public final class FreeCursor {
             mc.crosshairTarget = BlockHitResult.createMissed(end,
                     Direction.getFacing(dir.x, dir.y, dir.z), BlockPos.ofFloored(end));
         }
+    }
+
+    /** Есть ли враг под курсором, в том числе дальше досягаемости руки. */
+    private static boolean seesEnemy(Vec3d dir, float tickDelta) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        ClientPlayerEntity player = mc.player;
+        Vec3d start = player.getCameraPosVec(tickDelta);
+        Vec3d end = start.add(dir.multiply(64));
+        BlockHitResult block = mc.world.raycast(new RaycastContext(start, end,
+                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+        if (block.getType() != HitResult.Type.MISS) end = block.getPos();
+        EntityHitResult hit = ProjectileUtil.raycast(player, start, end, new Box(start, end).expand(1.0),
+                e -> !e.isSpectator() && e.canHit(), start.squaredDistanceTo(end));
+        return hit != null && hit.getEntity() instanceof Monster && !hit.getEntity().isInvisible();
     }
 
     /** 3-е лицо: куда показывает курсор из камеры, и направление туда из глаз персонажа. */

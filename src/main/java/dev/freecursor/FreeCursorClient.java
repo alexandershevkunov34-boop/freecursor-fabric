@@ -10,29 +10,11 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public class FreeCursorClient implements ClientModInitializer {
-    private static final String[] RETICLE = {
-            "......###......",
-            ".......#.......",
-            ".......#.......",
-            "...............",
-            "...............",
-            "...............",
-            "#.............#",
-            "###....#....###",
-            "#.............#",
-            "...............",
-            "...............",
-            "...............",
-            ".......#.......",
-            ".......#.......",
-            "......###......",
-    };
-
     @Override
     public void onInitializeClient() {
         KeyBinding toggle = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -63,33 +45,43 @@ public class FreeCursorClient implements ClientModInitializer {
 
         float alpha = FreeCursor.cursorAlpha;
         if (alpha < 0.04f) return;
+        alpha *= 1 - 0.5f * FreeCursor.middleBlend; // зажато колесико: полупрозрачная
         int shadow = (int) (0xB0 * alpha) << 24;
-
-        // на живой цели прицел краснеет и сжимается
-        boolean onTarget = mc.targetedEntity instanceof LivingEntity;
-        int color = (int) (255 * alpha) << 24 | (onTarget ? 0xFF3030 : 0xF0F0F0);
-        int left = cx - 7, top = cy - 7;
-        for (int pass = 0; pass < 2; pass++) {
-            for (int row = 0; row < RETICLE.length; row++) {
-                for (int col = 0; col < RETICLE[row].length(); col++) {
-                    if (RETICLE[row].charAt(col) != '#') continue;
-                    int px = left + col, py = top + row;
-                    if (onTarget) {
-                        px -= Integer.signum(px - cx);
-                        py -= Integer.signum(py - cy);
-                    }
-                    // сначала тень, как у текста в Майнкрафте, потом сам пиксель
-                    if (pass == 0) ctx.fill(px + 1, py + 1, px + 2, py + 2, shadow);
-                    else ctx.fill(px, py, px + 1, py + 1, color);
-                }
-            }
-        }
+        drawDot(ctx, mc, FreeCursor.x, FreeCursor.y, alpha, FreeCursor.enemyBlend);
 
         float cooldown = mc.player.getAttackCooldownProgress(0);
         if (cooldown < 1) {
             ctx.fill(cx - 8, cy + 11, cx + 8, cy + 13, shadow);
             ctx.fill(cx - 8, cy + 11, cx - 8 + (int) (16 * cooldown), cy + 13, (int) (255 * alpha) << 24 | 0xFFFFFF);
         }
+    }
+
+    /** Гладкая точка, нарисованная в настоящих пикселях экрана, а не в крупных пикселях интерфейса. */
+    private static void drawDot(DrawContext ctx, MinecraftClient mc, double x, double y, float alpha, float enemy) {
+        float gui = (float) mc.getWindow().getScaleFactor();
+        float radius = Math.max(3f, 1.4f * gui);
+        float outline = Math.max(1f, 0.35f * gui);
+        // белый -> приглушённый красно-серый
+        int r = (int) MathHelper.lerp(enemy, 255f, 205f);
+        int g = (int) MathHelper.lerp(enemy, 255f, 105f);
+        int b = (int) MathHelper.lerp(enemy, 255f, 105f);
+
+        ctx.getMatrices().push();
+        ctx.getMatrices().scale(1 / gui, 1 / gui, 1);
+        float cx = (float) (x * ctx.getScaledWindowWidth() * gui);
+        float cy = (float) (y * ctx.getScaledWindowHeight() * gui);
+        int reach = (int) Math.ceil(radius + outline) + 1;
+        for (int py = (int) cy - reach; py <= (int) cy + reach; py++) {
+            for (int px = (int) cx - reach; px <= (int) cx + reach; px++) {
+                float d = (float) Math.hypot(px + 0.5f - cx, py + 0.5f - cy);
+                // сглаженный край: сначала тонкий тёмный контур, потом сама точка
+                float ring = MathHelper.clamp(radius + outline + 0.5f - d, 0, 1);
+                float core = MathHelper.clamp(radius + 0.5f - d, 0, 1);
+                if (ring > core) ctx.fill(px, py, px + 1, py + 1, (int) (110 * alpha * (ring - core)) << 24);
+                if (core > 0) ctx.fill(px, py, px + 1, py + 1, (int) (255 * alpha * core) << 24 | r << 16 | g << 8 | b);
+            }
+        }
+        ctx.getMatrices().pop();
     }
 
     /** Полупрозрачная подсказка в правом нижнем углу. */
