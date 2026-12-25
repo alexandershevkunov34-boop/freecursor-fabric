@@ -116,15 +116,12 @@ public final class FreeCursor {
         float yaw = (float) Math.atan(handX / projection.m00());
         float pitch = (float) Math.atan(handY / projection.m11() * Math.cos(yaw));
         float hip = 1 - adsBlend;
-        ClientPlayerEntity p = MinecraftClient.getInstance().player;
-        float down = Body.handDown(p, p.getPitch());
         // от бедра вращаем вокруг плеча, в прицеле — вокруг глаза, чтобы мушка легла на курсор
         float side = MinecraftClient.getInstance().player.getMainArm() == Arm.RIGHT ? 1 : -1;
         float px = side * 0.5f * hip, py = -0.5f * hip, pz = -0.8f * hip;
         float inward = Math.max(0, -handX * side); // курсор уведён на другую от оружия сторону
         float factor = MathHelper.lerp(adsBlend, Config.GUN_AIM, 1f);
         return new Matrix4f(projection)
-                .translate(0, -1.8f * down, 0)
                 .translate((handX * side > 0 ? handX * Config.HAND_SHIFT_X : 0) * hip,
                         (handY * Config.HAND_SHIFT_Y + Config.GUN_RAISE - inward * 0.2f) * hip, 0)
                 .translate(px, py, pz)
@@ -138,10 +135,6 @@ public final class FreeCursor {
         ClientPlayerEntity p = MinecraftClient.getInstance().player;
         return p.getMainHandStack().getItem() instanceof CrossbowItem
                 || p.getOffHandStack().getItem() instanceof CrossbowItem;
-    }
-
-    public static float adsAmount() {
-        return adsBlend;
     }
 
     public static void center() {
