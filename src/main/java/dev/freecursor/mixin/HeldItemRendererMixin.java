@@ -1,5 +1,6 @@
 package dev.freecursor.mixin;
 
+import dev.freecursor.Body;
 import dev.freecursor.Config;
 import dev.freecursor.FreeCursor;
 import net.minecraft.client.MinecraftClient;
@@ -9,8 +10,6 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
@@ -26,11 +25,8 @@ public class HeldItemRendererMixin {
             Hand hand, float swing, ItemStack item, float equip, MatrixStack matrices,
             VertexConsumerProvider consumers, int light, CallbackInfo ci) {
         matrices.push();
-        float down = MathHelper.clamp((pitch - 45) / 25, 0, 1);
-        if (Config.SHOW_BODY && down > 0 && !FreeCursor.isGun(item) && !player.isUsingItem()
-                && !item.isOf(Items.FILLED_MAP)) {
-            matrices.translate(0, -1.6f * down, 0);
-        }
+        float down = Body.handDown(player, pitch);
+        if (down > 0 && !FreeCursor.holdingGun()) matrices.translate(0, -1.8f * down, 0);
         // оружие наводится через проекцию (GameRendererMixin), здесь его не трогаем
         if (FreeCursor.holdingGun()) return;
         Arm arm = hand == Hand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();

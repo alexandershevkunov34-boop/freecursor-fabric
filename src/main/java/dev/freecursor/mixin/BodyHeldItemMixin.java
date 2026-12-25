@@ -15,6 +15,6 @@ public class BodyHeldItemMixin {
     @Inject(method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/entity/LivingEntity;FFFFFF)V", at = @At("HEAD"), cancellable = true)
     private void freecursor$skip(MatrixStack matrices, VertexConsumerProvider consumers, int light, LivingEntity entity,
             float a, float b, float c, float d, float e, float f, CallbackInfo ci) {
-        if (Body.rendering) ci.cancel();
+        if (Body.rendering && !Body.arms) ci.cancel();
     }
 }

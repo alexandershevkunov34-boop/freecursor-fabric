@@ -16,6 +16,6 @@ public class BodyArmorMixin {
     private void freecursor$hide(BipedEntityModel<?> model, EquipmentSlot slot, CallbackInfo ci) {
         if (!Body.rendering) return;
         model.head.visible = model.hat.visible = false;
-        model.leftArm.visible = model.rightArm.visible = false;
+        if (!Body.arms) model.leftArm.visible = model.rightArm.visible = false;
     }
 }

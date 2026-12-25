@@ -16,7 +16,9 @@ public class BodyModelMixin {
         if (!Body.rendering) return;
         PlayerEntityModel<AbstractClientPlayerEntity> model = ((PlayerEntityRenderer) (Object) this).getModel();
         model.head.visible = model.hat.visible = false;
-        model.leftArm.visible = model.rightArm.visible = false;
-        model.leftSleeve.visible = model.rightSleeve.visible = false;
+        if (!Body.arms) {
+            model.leftArm.visible = model.rightArm.visible = false;
+            model.leftSleeve.visible = model.rightSleeve.visible = false;
+        }
     }
 }
