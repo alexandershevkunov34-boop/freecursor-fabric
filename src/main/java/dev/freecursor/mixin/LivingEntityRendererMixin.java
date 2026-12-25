@@ -2,6 +2,7 @@ package dev.freecursor.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import dev.freecursor.Body;
 import dev.freecursor.FreeCursor;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -19,7 +20,7 @@ public class LivingEntityRendererMixin {
             VertexConsumerProvider consumers, int light, Operation<Void> original) {
         MinecraftClient mc = MinecraftClient.getInstance();
         // на экранах (инвентарь) у модели свой поворот
-        float[] aim = entity == mc.player && mc.currentScreen == null ? FreeCursor.aimAngles() : null;
+        float[] aim = entity == mc.player && mc.currentScreen == null && !Body.rendering ? FreeCursor.aimAngles() : null;
         if (aim == null) {
             original.call(entity, yaw, tickDelta, matrices, consumers, light);
             return;

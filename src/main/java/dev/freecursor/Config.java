@@ -30,5 +30,10 @@ public final class Config {
     public static final double RECOIL_GUN = 0.4;    // сила отдачи модели оружия (1.0 = как в Point Blank)
     public static final double RECOIL_CAMERA = 0.5; // сила подброса камеры
 
+    public static final boolean SHOW_BODY = true;     // видеть своё тело и ноги от 1-го лица
+    public static final float BODY_BACK = 0.28f;      // отодвинуть тело назад, чтобы не лезло в камеру
+    public static final boolean STEP_BOB = true;      // своё покачивание камеры при ходьбе
+    public static final float STEP_STRENGTH = 1.0f;   // сила покачивания
+
     private Config() {}
 }
