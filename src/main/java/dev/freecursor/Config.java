@@ -37,5 +37,7 @@ public final class Config {
 
     public static final double ADS_SPEED = 0.45;     // скорость курсора и камеры в прицеле (1.0 = как от бедра)
 
+    public static final int SCOPE_REFRESH = 3;       // оптика обновляется раз в столько кадров: больше = выше FPS
+
     private Config() {}
 }
