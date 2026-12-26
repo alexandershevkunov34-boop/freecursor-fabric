@@ -156,6 +156,8 @@ public final class FreeCursor {
     /** Каждый кадр: матрица для луча, поворот у края, сглаживание руки. */
     public static void frame(Matrix4f projection, Matrix4f view) {
         inverseView = new Matrix4f(projection).mul(view).invert();
+        AttachedArm.worldScaleX = projection.m00();
+        AttachedArm.worldScaleY = projection.m11();
 
         long now = System.nanoTime();
         double dt = Math.min((now - lastFrame) / 1e9, 0.1);

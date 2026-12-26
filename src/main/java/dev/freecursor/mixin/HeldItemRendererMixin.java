@@ -1,5 +1,6 @@
 package dev.freecursor.mixin;
 
+import dev.freecursor.AttachedArm;
 import dev.freecursor.Config;
 import dev.freecursor.FreeCursor;
 import net.minecraft.client.MinecraftClient;
@@ -9,8 +10,6 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
@@ -21,16 +20,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HeldItemRenderer.class)
 public class HeldItemRendererMixin {
-    @Inject(method = "renderFirstPersonItem", at = @At("HEAD"))
+    @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), cancellable = true)
     private void freecursor$aimHand(AbstractClientPlayerEntity player, float tickDelta, float pitch,
             Hand hand, float swing, ItemStack item, float equip, MatrixStack matrices,
             VertexConsumerProvider consumers, int light, CallbackInfo ci) {
         matrices.push();
-        // при взгляде вниз руки чуть опускаются и не закрывают туловище
-        float down = MathHelper.clamp((pitch - 40) / 30, 0, 1);
-        if (Config.SHOW_BODY && !FreeCursor.holdingGun() && !item.isOf(Items.FILLED_MAP)) {
-            matrices.translate(0, -0.3f * down, 0);
-        }
         // оружие наводится через проекцию (GameRendererMixin), здесь его не трогаем
         if (FreeCursor.holdingGun()) return;
         Arm arm = hand == Hand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
@@ -54,6 +48,16 @@ public class HeldItemRendererMixin {
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(up));
         matrices.translate(-side * 0.5f, 0.5f, 0);
+
+        boolean offEmpty = hand == Hand.OFF_HAND && item.isEmpty();
+        if (!offEmpty && AttachedArm.applies(player, item)) {
+            AttachedArm.render(player, tickDelta, arm, item, swing, equip, matrices, consumers, light);
+            if (item.isEmpty()) {
+                // ванильную пустую руку не рисуем, вместо неё уже наша
+                matrices.pop();
+                ci.cancel();
+            }
+        }
     }
 
     @Inject(method = "renderFirstPersonItem", at = @At("RETURN"))
