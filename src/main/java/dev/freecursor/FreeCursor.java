@@ -103,6 +103,8 @@ public final class FreeCursor {
         // поэтому подменяем взгляд и у серверной копии нашего игрока.
         boolean self = entity == p
                 || entity instanceof ServerPlayerEntity && entity.getUuid().equals(p.getUuid());
+        // пока рисуются руки, прицелу нужен настоящий взгляд камеры, иначе пропадает марка
+        if (entity == p && drawingHands) return null;
         if (!self || p.isFallFlying() || !(holdingGun() || holdingCrossbow())) return null;
         return aimDir;
     }
@@ -137,6 +139,44 @@ public final class FreeCursor {
                 || p.getOffHandStack().getItem() instanceof CrossbowItem;
     }
 
+    public static volatile boolean drawingHands;
+    private static boolean inScope;
+    private static float[] scopeSaved;
+
+    public static boolean inScope() {
+        return inScope;
+    }
+
+    public static void beginScope() {
+        ClientPlayerEntity p = MinecraftClient.getInstance().player;
+        if (p == null) return;
+        inScope = true;
+        float[] aim = holdingGun() ? aimAngles() : null;
+        if (aim == null) return;
+        scopeSaved = new float[] {p.getYaw(), p.getPitch(), p.prevYaw, p.prevPitch};
+        float yaw = scopeSaved[0] + MathHelper.wrapDegrees(aim[0] - scopeSaved[0]);
+        p.setYaw(yaw);
+        p.prevYaw = yaw;
+        p.setPitch(aim[1]);
+        p.prevPitch = aim[1];
+    }
+
+    public static void endScope() {
+        ClientPlayerEntity p = MinecraftClient.getInstance().player;
+        inScope = false;
+        if (p == null || scopeSaved == null) return;
+        p.setYaw(scopeSaved[0]);
+        p.setPitch(scopeSaved[1]);
+        p.prevYaw = scopeSaved[2];
+        p.prevPitch = scopeSaved[3];
+        scopeSaved = null;
+    }
+
+    /** В прицеле курсор и камера двигаются медленнее, чтобы было легче целиться. */
+    private static double aimSlowdown() {
+        return MathHelper.lerp((double) adsBlend, 1.0, holdingGun() ? Config.ADS_SPEED : 1.0);
+    }
+
     public static void center() {
         x = y = 0.5;
         handX = handY = 0;
@@ -145,8 +185,8 @@ public final class FreeCursor {
     public static void moveCursor(double dx, double dy) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.options.getInvertYMouse().getValue()) dy = -dy;
-        x = MathHelper.clamp(x + dx * Config.CURSOR_SPEED / mc.getWindow().getWidth(), 0, 1);
-        y = MathHelper.clamp(y + dy * Config.CURSOR_SPEED / mc.getWindow().getHeight(), 0, 1);
+        x = MathHelper.clamp(x + dx * Config.CURSOR_SPEED * aimSlowdown() / mc.getWindow().getWidth(), 0, 1);
+        y = MathHelper.clamp(y + dy * Config.CURSOR_SPEED * aimSlowdown() / mc.getWindow().getHeight(), 0, 1);
     }
 
     public static void addMiddleTravel(double dx, double dy) {
@@ -155,6 +195,7 @@ public final class FreeCursor {
 
     /** Каждый кадр: матрица для луча, поворот у края, сглаживание руки. */
     public static void frame(Matrix4f projection, Matrix4f view) {
+        if (inScope) return; // проход оптики Point Blank: это не основной кадр
         inverseView = new Matrix4f(projection).mul(view).invert();
 
         long now = System.nanoTime();
@@ -211,7 +252,8 @@ public final class FreeCursor {
         turnVelY += (targetY - turnVelY) * smooth;
         if (Math.abs(turnVelX) > 0.05 || Math.abs(turnVelY) > 0.05) {
             // changeLookDirection умножает значения на 0.15
-            mc.player.changeLookDirection(turnVelX * dt / 0.15, turnVelY * dt / 0.15);
+            double slow = aimSlowdown();
+            mc.player.changeLookDirection(turnVelX * slow * dt / 0.15, turnVelY * slow * dt / 0.15);
         }
     }
 
@@ -240,7 +282,7 @@ public final class FreeCursor {
     /** Замена ванильного прицеливания: луч идёт через курсор. */
     public static void retarget(float tickDelta) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!active() || inverseView == null) return;
+        if (inScope || !active() || inverseView == null) return;
         ClientPlayerEntity player = mc.player;
         Camera camera = mc.gameRenderer.getCamera();
         if (!camera.isReady()) return;

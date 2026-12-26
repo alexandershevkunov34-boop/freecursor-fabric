@@ -16,7 +16,7 @@ public final class Body {
     public static boolean visible() {
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
-        return Config.SHOW_BODY && p != null && mc.getCameraEntity() == p
+        return Config.SHOW_BODY && !FreeCursor.inScope() && p != null && mc.getCameraEntity() == p
                 && mc.options.getPerspective().isFirstPerson()
                 && !p.isSpectator() && !p.isInvisible() && !p.isSleeping() && !p.isFallFlying()
                 && !p.isInSwimmingPose() && !p.isUsingRiptide();

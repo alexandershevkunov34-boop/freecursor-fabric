@@ -15,6 +15,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
+    @Inject(method = "renderHand", at = @At("HEAD"))
+    private void freecursor$handsBegin(CallbackInfo ci) {
+        FreeCursor.drawingHands = true;
+    }
+
+    @Inject(method = "renderHand", at = @At("RETURN"))
+    private void freecursor$handsEnd(CallbackInfo ci) {
+        FreeCursor.drawingHands = false;
+    }
+
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
     private void freecursor$steps(MatrixStack matrices, float tickDelta, CallbackInfo ci) {
         MinecraftClient mc = MinecraftClient.getInstance();

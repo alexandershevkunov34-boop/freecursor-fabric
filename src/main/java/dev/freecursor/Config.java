@@ -35,5 +35,7 @@ public final class Config {
     public static final boolean STEP_BOB = true;      // своё покачивание камеры при ходьбе
     public static final float STEP_STRENGTH = 1.0f;   // сила покачивания
 
+    public static final double ADS_SPEED = 0.45;     // скорость курсора и камеры в прицеле (1.0 = как от бедра)
+
     private Config() {}
 }
