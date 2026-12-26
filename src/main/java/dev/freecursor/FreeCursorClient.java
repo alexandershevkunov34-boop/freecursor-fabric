@@ -31,6 +31,7 @@ public class FreeCursorClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(Steps::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(Body::render);
+        ClientTickEvents.END_CLIENT_TICK.register(Turning::tick);
         ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> FreeCursor.center());
         WorldRenderEvents.LAST.register(ctx ->
                 FreeCursor.frame(ctx.projectionMatrix(), ctx.positionMatrix()));

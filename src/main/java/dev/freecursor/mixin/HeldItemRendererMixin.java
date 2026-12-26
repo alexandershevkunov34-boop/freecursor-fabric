@@ -1,6 +1,5 @@
 package dev.freecursor.mixin;
 
-import dev.freecursor.AttachedArm;
 import dev.freecursor.Config;
 import dev.freecursor.FreeCursor;
 import net.minecraft.client.MinecraftClient;
@@ -12,6 +11,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,6 +29,9 @@ public class HeldItemRendererMixin {
         if (FreeCursor.holdingGun()) return;
         Arm arm = hand == Hand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
         float side = arm == Arm.RIGHT ? 1 : -1;
+        // смотрим вниз: предмет уходит чуть в сторону и ниже, чтобы не торчать из туловища
+        float down = MathHelper.clamp((pitch - 40) / 30, 0, 1);
+        if (Config.SHOW_BODY) matrices.translate(side * 0.16f * down, -0.24f * down, 0);
         // вторая рука следует за курсором слабее
         float power = hand == Hand.MAIN_HAND ? 1f : 0.35f;
         // натянутый лук крупный: доворачиваем его меньше, чтобы не закрывал экран
@@ -48,16 +51,6 @@ public class HeldItemRendererMixin {
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(up));
         matrices.translate(-side * 0.5f, 0.5f, 0);
-
-        boolean offEmpty = hand == Hand.OFF_HAND && item.isEmpty();
-        if (!offEmpty && AttachedArm.applies(player, item)) {
-            AttachedArm.render(player, tickDelta, arm, item, swing, equip, matrices, consumers, light);
-            if (item.isEmpty()) {
-                // ванильную пустую руку не рисуем, вместо неё уже наша
-                matrices.pop();
-                ci.cancel();
-            }
-        }
     }
 
     @Inject(method = "renderFirstPersonItem", at = @At("RETURN"))

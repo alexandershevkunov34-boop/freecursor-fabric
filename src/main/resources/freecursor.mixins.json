@@ -3,7 +3,7 @@
   "package": "dev.freecursor.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "MouseMixin", "ArmsPoseMixin", "BodyModelMixin", "BodyArmorMixin", "BodyHeldItemMixin", "BodyHeadMixin", "LivingEntityRendererMixin", "PbGunRecoilMixin", "PbCameraRecoilMixin", "EntityMixin", "GameRendererMixin", "MinecraftClientMixin", "InGameHudMixin",
+    "MouseMixin", "TurnStepMixin", "ArmsPoseMixin", "BodyModelMixin", "BodyArmorMixin", "BodyHeldItemMixin", "BodyHeadMixin", "LivingEntityRendererMixin", "PbGunRecoilMixin", "PbCameraRecoilMixin", "EntityMixin", "GameRendererMixin", "MinecraftClientMixin", "InGameHudMixin",
     "HeldItemRendererMixin", "InteractionManagerMixin", "ClientPlayerEntityMixin"
   ],
   "injectors": { "defaultRequire": 1 }
