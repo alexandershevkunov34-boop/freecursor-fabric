@@ -78,9 +78,7 @@ public final class AttachedArm {
         matrices.scale(1, length / 0.75f, 1);
         matrices.translate(side / 16f, 2 / 16f, 0);
         draw(right ? model.rightArm : model.leftArm, matrices, buffer, light);
-        if (p.isPartVisible(right ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE)) {
-            draw(right ? model.rightSleeve : model.leftSleeve, matrices, buffer, light);
-        }
+               draw(right ? model.rightSleeve : model.leftSleeve, matrices, buffer, light);
         matrices.pop();
     }
 
